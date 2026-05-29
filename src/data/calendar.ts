@@ -22,6 +22,7 @@ export interface CalendarEvent {
   end?: string;
   backgroundColor?: string;
   borderColor?: string;
+  textColor?: string;
   calendar: string;
   eventData: CalendarEventData;
   [key: string]: any;
@@ -37,6 +38,9 @@ export interface CalendarEventData {
   rrule?: string;
   description?: string;
   location?: string;
+  color_id?: string;
+  background_color?: string;
+  foreground_color?: string;
 }
 
 export interface CalendarEventMutableParams {
@@ -199,6 +203,10 @@ export interface CalendarEventApiData {
   uid?: string | null;
   recurrence_id?: string | null;
   rrule?: string | null;
+  color_id?: string | null;
+  background_color?: string | null;
+  foreground_color?: string | null;
+  color?: string | null;
 }
 
 export interface CalendarEventSubscription {
@@ -218,6 +226,13 @@ export const subscribeCalendarEvents = (
     start: start.toISOString(),
     end: end.toISOString(),
   });
+
+const computeEventColor = (color?: string | null): string | undefined => {
+  if (color && isValidColorString(color)) {
+    return computeCssColor(color);
+  }
+  return undefined;
+};
 
 const getCalendarDate = (dateObj: CalendarDateValue): string | undefined => {
   if (typeof dateObj === "string") {
@@ -251,6 +266,12 @@ export const normalizeSubscriptionEventData = (
     return null;
   }
 
+  const backgroundColor =
+    computeEventColor(eventData.background_color) ??
+    computeEventColor(eventData.color) ??
+    calendar.backgroundColor;
+  const foregroundColor = computeEventColor(eventData.foreground_color);
+
   const normalizedEventData: CalendarEventData = {
     summary: eventData.summary,
     dtstart: eventStart,
@@ -259,14 +280,18 @@ export const normalizeSubscriptionEventData = (
     uid: eventData.uid ?? undefined,
     recurrence_id: eventData.recurrence_id ?? undefined,
     rrule: eventData.rrule ?? undefined,
+    color_id: eventData.color_id ?? undefined,
+    background_color: backgroundColor,
+    foreground_color: foregroundColor,
   };
 
   return {
     start: eventStart,
     end: eventEnd,
     title: eventData.summary,
-    backgroundColor: calendar.backgroundColor,
-    borderColor: calendar.backgroundColor,
+    backgroundColor,
+    borderColor: backgroundColor,
+    textColor: foregroundColor,
     calendar: calendar.entity_id,
     eventData: normalizedEventData,
   };
